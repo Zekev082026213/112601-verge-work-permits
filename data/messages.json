@@ -1,0 +1,49 @@
+[
+  {
+    "sequence": 1,
+    "received_at": 100,
+    "source": "road-west",
+    "facts": {
+      "kind": "entry",
+      "permit": "p-7",
+      "segment": "R11"
+    }
+  },
+  {
+    "sequence": 2,
+    "received_at": 112,
+    "source": "road-east",
+    "facts": {
+      "kind": "tentative_approval",
+      "request": "p-8",
+      "site": "bay-4"
+    }
+  },
+  {
+    "sequence": 3,
+    "received_at": 125,
+    "source": "village-V8",
+    "facts": {
+      "kind": "track_window",
+      "before": [
+        175,
+        195
+      ],
+      "now": [
+        138,
+        158
+      ]
+    }
+  },
+  {
+    "sequence": 4,
+    "received_at": 141,
+    "source": "road-west",
+    "facts": {
+      "kind": "clearance",
+      "permit": "p-7",
+      "segment": "R11",
+      "checked_at": 136
+    }
+  }
+]

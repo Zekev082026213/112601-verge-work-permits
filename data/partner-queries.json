@@ -1,0 +1,24 @@
+[
+  {
+    "action": "query-field",
+    "desk": "checkpoint-4",
+    "fact": {
+      "permit": "p-7",
+      "segment": "R11",
+      "physical_state": "cleared",
+      "seen_at": 136
+    },
+    "unavailable_first": true
+  },
+  {
+    "action": "query-field",
+    "desk": "checkpoint-5",
+    "fact": {
+      "permit": "p-9",
+      "segment": "R13",
+      "physical_state": "entered",
+      "seen_at": 132
+    },
+    "unavailable_first": false
+  }
+]

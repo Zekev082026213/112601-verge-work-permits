@@ -1,0 +1,90 @@
+{
+  "segments": {
+    "R11": {
+      "manager": "west",
+      "village": "V8"
+    },
+    "R12": {
+      "manager": "east",
+      "village": "V8"
+    },
+    "R13": {
+      "manager": "east",
+      "village": "V9"
+    }
+  },
+  "shared_sites": {
+    "bay-4": {
+      "capacity": 1,
+      "used_by": [
+        "R11",
+        "R12"
+      ]
+    },
+    "bay-5": {
+      "capacity": 1,
+      "used_by": [
+        "R13"
+      ]
+    }
+  },
+  "proposals": [
+    {
+      "id": "p-7",
+      "crew": "crew-w",
+      "segments": [
+        "R11",
+        "R12"
+      ],
+      "sites": [
+        "bay-4"
+      ],
+      "window": [
+        90,
+        160
+      ]
+    },
+    {
+      "id": "p-8",
+      "crew": "crew-e",
+      "segments": [
+        "R12"
+      ],
+      "sites": [
+        "bay-4"
+      ],
+      "window": [
+        110,
+        155
+      ]
+    },
+    {
+      "id": "p-9",
+      "crew": "crew-e",
+      "segments": [
+        "R13"
+      ],
+      "sites": [
+        "bay-5"
+      ],
+      "window": [
+        110,
+        170
+      ]
+    }
+  ],
+  "through_windows": {
+    "V8": [
+      [
+        175,
+        195
+      ]
+    ],
+    "V9": [
+      [
+        40,
+        70
+      ]
+    ]
+  }
+}
