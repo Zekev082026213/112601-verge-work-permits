@@ -86,5 +86,23 @@
         70
       ]
     ]
-  }
+  },
+  "active_permits": [
+    {
+      "ref": "p-7",
+      "approved_by": [
+        "west",
+        "east"
+      ],
+      "site": "bay-4",
+      "segments": [
+        "R11",
+        "R12"
+      ],
+      "window": [
+        90,
+        160
+      ]
+    }
+  ]
 }
