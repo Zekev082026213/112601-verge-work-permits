@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>跨县公路补植作业许可台</title>
+  <style>
+    :root { --west:#0f766e; --east:#1d4ed8; --warn:#b45309; --bad:#b91c1c; --ok:#15803d; --line:#d8dee9; --bg:#f6f8fb; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif; background:var(--bg); color:#172033; }
+    header { background:#10233f; color:white; padding:16px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    header h1 { font-size:20px; margin:0; }
+    header .spacer { flex:1; }
+    main { padding:20px 24px; max-width:1440px; margin:0 auto; }
+    .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
+    .card { background:white; border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:0 1px 2px rgba(16,35,63,.06); }
+    .span4 { grid-column: span 4; } .span6 { grid-column: span 6; } .span8 { grid-column: span 8; } .span12 { grid-column: span 12; }
+    h2 { font-size:16px; margin:0 0 12px; } h3 { font-size:14px; margin:14px 0 8px; }
+    label { display:grid; gap:4px; font-size:12px; color:#475569; margin-bottom:8px; }
+    input,select,textarea,button { font:inherit; border-radius:8px; border:1px solid #cbd5e1; padding:8px 10px; }
+    input,select,textarea { width:100%; background:white; }
+    button { background:#10233f; color:white; border:0; cursor:pointer; padding:8px 12px; }
+    button.secondary { background:#e2e8f0; color:#0f172a; }
+    button.ok { background:var(--ok); } button.warn { background:var(--warn); } button.bad { background:var(--bad); }
+    button:hover { filter:brightness(1.08); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .tabs button { background:#e2e8f0; color:#0f172a; }
+    .tabs button.active { background:#10233f; color:white; }
+    .hidden { display:none; }
+    .pill { display:inline-flex; border-radius:999px; padding:2px 8px; font-size:12px; margin:2px; background:#e2e8f0; }
+    .pill.ok { background:#dcfce7; color:var(--ok); } .pill.bad { background:#fee2e2; color:var(--bad); } .pill.warn { background:#fef3c7; color:var(--warn); }
+    .item { border:1px solid var(--line); border-radius:10px; padding:10px; margin:8px 0; }
+    .item.blocked { border-left:4px solid var(--bad); } .item.go { border-left:4px solid var(--ok); } .item.wait { border-left:4px solid var(--warn); }
+    pre { background:#0b1220; color:#dbeafe; padding:12px; border-radius:10px; overflow:auto; max-height:420px; font-size:12px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; } th,td { border-bottom:1px solid #e2e8f0; padding:8px; text-align:left; vertical-align:top; }
+    .muted { color:#64748b; font-size:12px; }
+    [data-testid="condition"] { color:var(--bad); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>跨县公路补植 · 作业许可与交班台</h1>
+  <span class="pill" id="shift-pill">班次 -</span>
+  <div class="spacer"></div>
+  <label style="color:#cbd5e1;margin:0;display:flex;align-items:center;gap:8px;">逻辑时间
+    <input id="clock" type="number" value="141" style="width:90px" data-testid="clock" />
+  </label>
+  <button class="secondary" id="advance-clock">设置时间</button>
+  <button id="refresh">刷新看板</button>
+</header>
+
+<main>
+  <div class="tabs">
+    <button data-tab="board" class="active">共同看板</button>
+    <button data-tab="crew">班组</button>
+    <button data-tab="county">县区值班台</button>
+    <button data-tab="control">现场管控点</button>
+    <button data-tab="evidence">证据/断联核对</button>
+  </div>
+
+  <section id="tab-board" class="tab grid">
+    <div class="card span12">
+      <h2>被挡住的下一班与可继续作业</h2>
+      <div id="waiting-board"></div>
+    </div>
+    <div class="card span6">
+      <h2>村庄临时通行影响</h2>
+      <div id="impact-board"></div>
+    </div>
+    <div class="card span6">
+      <h2>交班要点：承诺占用 / 待核动作 / 可交还班组</h2>
+      <div id="handover-board"></div>
+      <button class="warn" id="handover-btn" data-testid="handover">执行交班并换发准入凭证</button>
+    </div>
+    <div class="card span12">
+      <h2>许可与申请</h2>
+      <div id="permits-board"></div>
+    </div>
+  </section>
+
+  <section id="tab-crew" class="tab grid hidden">
+    <div class="card span4">
+      <h2>班组提交占用申请</h2>
+      <form id="proposal-form">
+        <div class="row">
+          <label>编号<input name="id" placeholder="p-10" required /></label>
+          <label>班组<input name="crew" placeholder="crew-n" required /></label>
+        </div>
+        <label>路段（逗号分隔）<input name="segments" value="R12" /></label>
+        <label>实际辅助点<input name="sites" value="bay-4" /></label>
+        <div class="row">
+          <label>开始<input name="start" type="number" value="160" /></label>
+          <label>结束<input name="end" type="number" value="205" /></label>
+        </div>
+        <button type="submit">提交申请</button>
+      </form>
+    </div>
+    <div class="card span4">
+      <h2>查询具体等待条件</h2>
+      <form id="waiting-form">
+        <label>许可/申请编号<input name="id" value="p-8" /></label>
+        <label>时刻（可空）<input name="at" type="number" /></label>
+        <button type="submit">查询</button>
+      </form>
+      <h3>逐段交还</h3>
+      <form id="return-form">
+        <label>许可编号<input name="permit" value="p-7" /></label>
+        <label>班组（校验用）<input name="crew" value="crew-w" /></label>
+        <label>交还路段，多个用逗号<input name="segments" value="R11" /></label>
+        <label>交还时刻<input name="at" type="number" value="137" /></label>
+        <button class="ok" type="submit">提交交还</button>
+      </form>
+    </div>
+    <div class="card span4">
+      <h2>班组进场</h2>
+      <form id="enter-form">
+        <label>许可编号<input name="permit" value="p-9" /></label>
+        <label>路段（多路段许可必填）<input name="segment" value="R13" /></label>
+        <label>进场时刻<input name="at" type="number" value="141" /></label>
+        <label>当前凭证（可空；旧凭证会被拒）<input name="credential" placeholder="cred-p-9-e1" /></label>
+        <button class="ok" type="submit">凭证+现场确认后进场</button>
+      </form>
+      <p class="muted">只有许可覆盖路段和辅助点、无冲突、且本班现场确认具备条件时才会放行。</p>
+    </div>
+  </section>
+
+  <section id="tab-county" class="tab grid hidden">
+    <div class="card span6">
+      <h2>县核定（可只准许无冲突部分）</h2>
+      <form id="approval-form">
+        <div class="row">
+          <label>申请编号<input name="id" value="p-8" /></label>
+          <label>县<input name="county" value="east" /></label>
+        </div>
+        <label>核定路段（空=该县管辖的全部申请路段）<input name="segments" placeholder="R12" /></label>
+        <label>辅助点<input name="sites" value="bay-4" /></label>
+        <div class="row">
+          <label>可准许开始<input name="start" type="number" value="160" /></label>
+          <label>结束<input name="end" type="number" value="205" /></label>
+        </div>
+        <label><input type="checkbox" name="passage_retained" style="width:auto" /> 县核定该时段可保留村通行</label>
+        <label>核定人<input name="by" value="east-duty" /></label>
+        <button type="submit">作出正式核定</button>
+      </form>
+      <button class="secondary" id="approvable-parts">查看 p-8 哪些部分可先做</button>
+    </div>
+    <div class="card span6">
+      <h2>值班台交班</h2>
+      <p>交班报告会列出本班承诺、未核实现场动作、当前可提交交还的班组。交班后旧凭证失效并换发新凭证。</p>
+      <button class="warn" id="handover-btn-2">查看/执行交班</button>
+      <button class="secondary" id="shift-preview">仅预览交班报告</button>
+    </div>
+  </section>
+
+  <section id="tab-control" class="tab grid hidden">
+    <div class="card span6">
+      <h2>现场进场条件确认</h2>
+      <form id="readiness-form">
+        <div class="row">
+          <label>许可<input name="permit" value="p-9" /></label>
+          <label>查验点/终端<input name="by" value="checkpoint-5" /></label>
+        </div>
+        <label>查验时刻<input name="at" type="number" value="131" /></label>
+        <label><input type="checkbox" name="ready" checked style="width:auto" /> 围挡、通路、机具状态均具备进场条件</label>
+        <button class="ok" type="submit">上传进场条件确认</button>
+      </form>
+    </div>
+    <div class="card span6">
+      <h2>辅助点实地核对</h2>
+      <form id="site-check-form">
+        <div class="row">
+          <label>辅助点<input name="site" value="bay-4" /></label>
+          <label>许可（可空=所有相关许可）<input name="permit" placeholder="p-7" /></label>
+        </div>
+        <div class="row">
+          <label>核对时刻<input name="at" type="number" value="170" /></label>
+          <label>结果<select name="state"><option value="clear">已清空</option><option value="occupied">仍占用</option></select></label>
+        </div>
+        <label>核对人<input name="by" value="checkpoint-4" /></label>
+        <button type="submit">提交实地核对</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="tab-evidence" class="tab grid hidden">
+    <div class="card span4">
+      <h2>从资料台接收分批事实</h2>
+      <label>Evidence URL<input id="evidence-url" value="http://127.0.0.1:8765" /></label>
+      <button id="sync-messages">拉取 /messages</button>
+      <p class="muted">会处理进场、清场、临时核定和村通行提前通知。</p>
+    </div>
+    <div class="card span4">
+      <h2>查询合作方独立回执</h2>
+      <button id="sync-partner">核对 checkpoint-4/5</button>
+      <p class="muted">checkpoint-4 第一次可能 503；再次点击即可取得已记录事实。回执不激活换班后的凭证。</p>
+    </div>
+    <div class="card span4">
+      <h2>模拟断联终端补传</h2>
+      <form id="report-form">
+        <label>许可/实际编号<input name="permit" value="p-7" /></label>
+        <label>路段<input name="segment" value="R11" /></label>
+        <label>类型<select name="kind"><option value="clearance">clearance 清场</option><option value="entry">entry 进场</option></select></label>
+        <label>时刻<input name="at" type="number" value="136" /></label>
+        <label>事件 ID（幂等）<input name="event_id" value="terminal-retry-1" /></label>
+        <button class="secondary" type="submit">上传记录</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="card span12" style="margin-top:16px;">
+    <h2>接口返回 / 诊断输出</h2>
+    <pre id="output" data-testid="output">等待操作…</pre>
+  </div>
+</main>
+
+<script>
+const $ = (s, root=document) => root.querySelector(s);
+const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+function out(v){ $('#output').textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2); }
+async function api(path, opts={}) {
+  const res = await fetch('/api' + path, {
+    method: opts.method || (opts.body ? 'POST' : 'GET'),
+    headers: {'Content-Type':'application/json'},
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const data = await res.json().catch(() => ({status:'non_json', http:res.status}));
+  if (!opts.silent) out({http:res.status, ...data});
+  if (!res.ok) throw data;
+  return data;
+}
+function vals(form) {
+  const fd = new FormData(form); const o = {};
+  for (const [k,v] of fd.entries()) o[k] = v;
+  form.querySelectorAll('input[type=checkbox]').forEach(c => o[c.name] = c.checked);
+  for (const k of ['segments','sites']) if (typeof o[k] === 'string') o[k] = o[k].split(',').map(x=>x.trim()).filter(Boolean);
+  for (const k of ['start','end','at']) if (o[k] !== undefined && o[k] !== '') o[k] = Number(o[k]);
+  if (o.start !== undefined && o.end !== undefined) { o.window = [o.start, o.end]; delete o.start; delete o.end; }
+  return o;
+}
+$$('.tabs button').forEach(btn => btn.onclick = () => {
+  $$('.tabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  $$('.tab').forEach(t=>t.classList.add('hidden')); $('#tab-'+btn.dataset.tab).classList.remove('hidden');
+});
+$('#advance-clock').onclick = async () => { await api('/clock',{body:{now:Number($('#clock').value)}}); refresh(); };
+$('#refresh').onclick = refresh;
+$('#proposal-form').onsubmit = async e => { e.preventDefault(); try { await api('/proposals',{body:vals(e.target)}); refresh(); } catch(_){} };
+$('#approval-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); const id=b.id; delete b.id; try { await api(`/proposals/${id}/approvals`,{body:b}); refresh(); } catch(_){} };
+$('#waiting-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); try { await api(`/waiting?permit=${encodeURIComponent(b.id)}${b.at?`&at=${b.at}`:''}`); } catch(_){} };
+$('#return-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); const id=b.permit; delete b.permit; try { await api(`/permits/${id}/return`,{body:b}); refresh(); } catch(_){} };
+$('#enter-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); const id=b.permit; delete b.permit; try { await api(`/permits/${id}/enter`,{body:b}); refresh(); } catch(_){} };
+$('#readiness-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); const id=b.permit; delete b.permit; try { await api(`/permits/${id}/readiness`,{body:b}); } catch(_){} };
+$('#site-check-form').onsubmit = async e => { e.preventDefault(); const b=vals(e.target); try { await api('/field/site-checks',{body:b}); refresh(); } catch(_){} };
+$('#report-form').onsubmit = async e => { e.preventDefault(); try { await api('/field/reports',{body:vals(e.target)}); refresh(); } catch(_){} };
+$('#handover-btn').onclick = doHandover; $('#handover-btn-2').onclick = doHandover;
+$('#shift-preview').onclick = () => api('/duty/handover');
+$('#approvable-parts').onclick = () => api('/proposals/p-8/parts');
+$('#sync-messages').onclick = async () => { try { await api('/sync/messages',{body:{evidence_url:$('#evidence-url').value}}); refresh(); } catch(_){} };
+$('#sync-partner').onclick = async () => { try { await api('/sync/partner',{body:{evidence_url:$('#evidence-url').value}}); refresh(); } catch(_){} };
+async function doHandover() { try { const r=await api('/shifts/handover',{body:{at:Number($('#clock').value), by:'duty-officer'}}); $('#shift-pill').textContent='班次 '+r.current_shift.number; refresh(); } catch(_){} }
+
+function esc(x){ return String(x ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function pill(text, cls=''){ return `<span class="pill ${cls}">${esc(text)}</span>`; }
+function conditionHtml(c) {
+  const zh = c.message_zh || c.action_zh || c.code;
+  let extra='';
+  if (c.held_by) extra = c.held_by.map(h=>`${h.permit}/${(h.active_segments||[]).join('+')||h.id}`).join('；');
+  return `<li data-testid="condition"><b>${esc(c.code)}</b>：${esc(zh)} ${extra?`<span class="muted">(${esc(extra)})</span>`:''}</li>`;
+}
+async function refresh() {
+  try {
+    const b = await api('/board?at='+encodeURIComponent($('#clock').value), {silent:true});
+    $('#shift-pill').textContent = '班次 ' + b.shift;
+    $('#waiting-board').innerHTML = `
+      <h3>可继续 / 已放行</h3>
+      ${b.continuable.length ? b.continuable.map(x=>`<div class="item go"><b>${esc(x.permit)}</b> · ${esc(x.crew)} ${pill(x.status,'ok')}<div>${x.segments.map(s=>pill(s)).join('')}${x.sites.map(s=>pill(s,'warn')).join('')}</div></div>`).join('') : '<p class="muted">暂无</p>'}
+      <h3>被挡住的下一班</h3>
+      ${b.waiting.length ? b.waiting.map(w=>`<div class="item blocked"><b>${esc(w.ref)}</b> · ${esc(w.crew)}<ul>${(w.conditions||[]).map(conditionHtml).join('')}</ul></div>`).join('') : '<p class="muted">无等待条件</p>'}`;
+    const im = b.schedule_impacts;
+    $('#impact-board').innerHTML = `
+      <p>${pill('可改排 '+im.can_reschedule.length,'ok')} ${pill('须等腾路 '+im.must_wait_for_clear_path.length,'bad')} ${pill('通路已核实 '+im.clear_path_verified.length,'warn')}</p>
+      ${im.items.map(i=>`<div class="item ${i.classification==='can_reschedule_before_start'?'go':'wait'}"><b>${esc(i.ref)}/${esc(i.segment)}</b><div>${esc(i.classification_zh)}</div><div class="muted">通行 ${JSON.stringify(i.passage_window)}；重叠 ${JSON.stringify(i.overlap)}</div><div>${esc(i.recommended_action)}</div></div>`).join('') || '<p class="muted">暂无</p>'}`;
+    const h = await api('/duty/handover', {silent:true});
+    $('#handover-board').innerHTML = `
+      <h3>本班承诺</h3>${h.shift.commitments.map(c=>`<div class="item">${pill(c.type)} <b>${esc(c.permit||c.proposal)}</b><div class="muted">${esc(c.crew||c.county||'')} ${esc(JSON.stringify(c.segments||''))} ${esc(JSON.stringify(c.sites||''))}</div></div>`).join('')||'<p class="muted">无</p>'}
+      <h3>待核现场动作</h3>${h.pending_field_actions.map(a=>`<div class="item wait">${pill(a.type,'warn')} ${esc(a.permit||'')} ${esc(a.segment||a.site||'')}</div>`).join('')||'<p class="muted">无</p>'}
+      <h3>当前可提交交还</h3>${h.returnable_by.map(r=>`<div class="item go"><b>${esc(r.crew)}</b> 可对 ${esc(r.permit)} 交还 ${r.segments.map(s=>pill(s)).join('')}</div>`).join('')||'<p class="muted">无</p>'}`;
+    $('#permits-board').innerHTML = `<table><thead><tr><th>许可</th><th>班组</th><th>路段状态</th><th>辅助点</th><th>状态</th><th>凭证</th></tr></thead><tbody>${b.permits.map(p=>`<tr><td><b>${esc(p.id)}</b><div class=muted>${esc(JSON.stringify(p.window))}</div></td><td>${esc(p.crew)}</td><td>${Object.entries(p.segment_states).map(([s,v])=>`${pill(s)} ${esc(v.state_zh||v.state)}${v.clearance_verified_by?pill('已核对','ok'):''}`).join('<br>')}</td><td>${Object.entries(p.site_claims).map(([s,v])=>`${pill(s)} ${esc(v.state_zh||v.state)}`).join('<br>')}</td><td>${pill(p.status)}</td><td>e${esc(p.admission.epoch)}<div class=muted>${esc(p.admission.credential_id)}</div></td></tr>`).join('')}</tbody></table>`;
+  } catch(e) { /* output already populated */ }
+}
+refresh();
+</script>
+</body>
+</html>
